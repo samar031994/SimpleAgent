@@ -1,5 +1,7 @@
 from dotenv import load_dotenv
+from pprint import PrettyPrinter
 
+pp = PrettyPrinter(indent=4)
 load_dotenv()
 
 from langchain import hub
@@ -19,7 +21,7 @@ llm = ChatOpenAI(model="gpt-4")
 react_prompt = hub.pull("hwchase17/react")
 output_parser = PydanticOutputParser(pydantic_object=AgentResponse)
 react_prompt_with_format_instructions = PromptTemplate(
-    template=react_prompt.template,
+    template=REACT_PROMPT_WITH_FORMAT_INSTRUCTIONS,
     input_variables=["input", "agent_scratchpad", "tool_names"],
 ).partial(format_instructions=output_parser.get_format_instructions())
 
@@ -32,7 +34,7 @@ agent = create_react_agent(
 agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
 extract_output = RunnableLambda(lambda x: x["output"])
 parse_output = RunnableLambda(lambda x: output_parser.parse(x))
-chain = agent_executor | extract_output
+chain = agent_executor | extract_output | parse_output
 
 
 def main():
@@ -41,7 +43,7 @@ def main():
             "input": "search for 3 job postings for an ai engineer using langchain in the bay area on linkedin and list their details",
         }
     )
-    print(result)
+    pp.pprint(result.answer)
 
 
 if __name__ == "__main__":
